@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { HfInference } from "@huggingface/inference";
 
+export const maxDuration = 60; // seconds — requires Vercel Pro for >10s
+
 export async function POST(req: NextRequest) {
   const { prompt } = await req.json();
 
@@ -19,12 +21,13 @@ export async function POST(req: NextRequest) {
   const hf = new HfInference(hfToken);
 
   try {
-    const blob = await hf.textToImage({
+    const result = await hf.textToImage({
       model: "stabilityai/stable-diffusion-xl-base-1.0",
       inputs: prompt,
       parameters: { num_inference_steps: 25 },
     });
 
+    const blob = result as unknown as Blob;
     const arrayBuffer = await blob.arrayBuffer();
     const base64 = Buffer.from(arrayBuffer).toString("base64");
     const mimeType = blob.type || "image/png";
